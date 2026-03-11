@@ -1,0 +1,75 @@
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: go-ebpf-pmd-jitter
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: bpfman-app-go-ebpf-pmd-jitter
+  namespace: go-ebpf-pmd-jitter
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: go-ebpf-pmd-jitter-ds
+  namespace: go-ebpf-pmd-jitter
+  labels:
+    k8s-app: go-ebpf-pmd-jitter
+spec:
+  selector:
+    matchLabels:
+      name: go-ebpf-pmd-jitter
+  template:
+    metadata:
+      labels:
+        name: go-ebpf-pmd-jitter
+    spec:
+      nodeSelector: {}
+      dnsPolicy: ClusterFirstWithHostNet
+      serviceAccountName: bpfman-app-go-ebpf-pmd-jitter
+      securityContext:
+        runAsNonRoot: true
+        fsGroup: 65534
+      tolerations:
+        - key: node-role.kubernetes.io/control-plane
+          operator: Exists
+          effect: NoSchedule
+        - key: node-role.kubernetes.io/master
+          operator: Exists
+          effect: NoSchedule
+      containers:
+        - name: go-ebpf-pmd-jitter
+          image: quay.io/bpfman-userspace/go-ebpf-pmd-jitter:latest
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+            runAsUser: 65534
+            runAsGroup: 65534
+          env:
+            - name: NODENAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: spec.nodeName
+            - name: CONFIG_PATH
+              value: /etc/go-ebpf-pmd-jitter/config.yaml
+          volumeMounts:
+            - name: go-ebpf-pmd-jitter-maps
+              mountPath: /run/ebpf-pmd-jitter/maps
+              readOnly: true
+            - name: go-ebpf-pmd-jitter-config
+              mountPath: /etc/go-ebpf-pmd-jitter
+              readOnly: true
+      volumes:
+        - name: go-ebpf-pmd-jitter-maps
+          csi:
+            driver: csi.bpfman.io
+            volumeAttributes:
+              csi.bpfman.io/program: go-ebpf-pmd-jitter-example
+              csi.bpfman.io/maps: latency_stats_map
+        - name: go-ebpf-pmd-jitter-config
+          configMap:
+            name: go-ebpf-pmd-jitter-config

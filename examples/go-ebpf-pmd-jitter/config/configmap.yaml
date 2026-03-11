@@ -1,0 +1,35 @@
+# ConfigMap for go-ebpf-pmd-jitter. Mount this into the pod and set CONFIG_PATH
+# (or -config) to the path of the mounted file so the app loads this config.
+#
+# Example deployment volumeMount:
+#   volumeMounts:
+#     - name: go-ebpf-pmd-jitter-config
+#       mountPath: /etc/go-ebpf-pmd-jitter
+#       readOnly: true
+#   volumes:
+#     - name: go-ebpf-pmd-jitter-config
+#       configMap:
+#         name: go-ebpf-pmd-jitter-config
+#
+# Then set env: CONFIG_PATH=/etc/go-ebpf-pmd-jitter/config.yaml
+# or args: ["-config", "/etc/go-ebpf-pmd-jitter/config.yaml"]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: go-ebpf-pmd-jitter-config
+  namespace: go-ebpf-pmd-jitter
+  labels:
+    app: go-ebpf-pmd-jitter
+data:
+  config.yaml: |
+    # Prometheus export (managed by this ConfigMap)
+    prometheus:
+      enabled: true
+      listen_address: ":9090"
+      metrics_path: "/metrics"
+      # Optional: same pipeline as bpf-metrics-exporter
+      # otlp_grpc_endpoint: "http://localhost:4317"
+    logging:
+      interval_seconds: 3
+      enable_console: true

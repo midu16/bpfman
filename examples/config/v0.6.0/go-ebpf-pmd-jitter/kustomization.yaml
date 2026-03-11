@@ -1,0 +1,16 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+patches:
+  - target:
+      kind: ClusterBpfApplication
+      name: go-ebpf-pmd-jitter-example
+    patch: |-
+      - op: replace
+        path: "/spec/byteCode/image/url"
+        value: quay.io/bpfman-bytecode/go-ebpf-pmd-jitter:v0.6.0
+images:
+  - name: quay.io/bpfman-userspace/go-ebpf-pmd-jitter
+    newName: quay.io/bpfman-userspace/go-ebpf-pmd-jitter
+    newTag: v0.6.0
+resources: [../../base/go-ebpf-pmd-jitter]

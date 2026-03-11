@@ -1,0 +1,17 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: go-ebpf-pmd-jitter-config
+  namespace: go-ebpf-pmd-jitter
+  labels:
+    app: go-ebpf-pmd-jitter
+data:
+  config.yaml: |
+    prometheus:
+      enabled: true
+      listen_address: ":9090"
+      metrics_path: "/metrics"
+    logging:
+      interval_seconds: 3
+      enable_console: true

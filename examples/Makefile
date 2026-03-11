@@ -116,6 +116,7 @@ build: fmt ## Build all the userspace example code.
 	CGO_ENABLED=0 GOOS=linux GOARCH=$(GOARCH) go build -o go-app-counter/go-app-counter \
 	go-app-counter/main.go go-app-counter/kprobe_main.go go-app-counter/tracepoint_main.go \
 	go-app-counter/uprobe_main.go go-app-counter/tc_main.go go-app-counter/tcx_main.go go-app-counter/xdp_main.go
+	CGO_ENABLED=0 GOOS=linux GOARCH=$(GOARCH) go build -o go-ebpf-pmd-jitter/go-ebpf-pmd-jitter ./go-ebpf-pmd-jitter/...
 
 .PHONY: generate
 generate: ## Run `go generate` to build the bytecode for each of the examples.
@@ -136,6 +137,7 @@ build-bc-images: generate ## Build all example bytecode images
 	bpfman image build -f ../Containerfile.bytecode -t ${IMAGE_UP_BC} -b ./go-uprobe-counter/bpf_x86_bpfel.o
 	bpfman image build -f ../Containerfile.bytecode -t ${IMAGE_URP_BC} -b ./go-uretprobe-counter/bpf_x86_bpfel.o
 	bpfman image build -f ../Containerfile.bytecode -t ${IMAGE_APP_BC} -b ./go-app-counter/bpf_x86_bpfel.o
+	bpfman image build -f ../Containerfile.bytecode -t ${IMAGE_EBPF_PMD_JITTER_BC} -b ./go-ebpf-pmd-jitter/bpf_x86_bpfel.o
 
 .PHONY: push-bc-images
 push-bc-images: ## Push all example userspace images
@@ -147,6 +149,7 @@ push-bc-images: ## Push all example userspace images
 	docker push ${IMAGE_UP_BC}
 	docker push ${IMAGE_URP_BC}
 	docker push ${IMAGE_APP_BC}
+	docker push ${IMAGE_EBPF_PMD_JITTER_BC}
 
 .PHONY: build-bc-tc
 build-bc-tc: generate ## Build TC example bytecode image
@@ -176,6 +179,10 @@ build-bc-uretprobe: generate ## Build uretprobe example bytecode image
 build-bc-app: generate ## Build application example bytecode image
 	bpfman image build -f ../Containerfile.bytecode -t ${IMAGE_APP_BC} -b ./go-app-counter/bpf_x86_bpfel.o
 
+.PHONY: build-bc-ebpf-pmd-jitter
+build-bc-ebpf-pmd-jitter: generate ## Build go-ebpf-pmd-jitter bytecode image
+	bpfman image build -f ../Containerfile.bytecode -t ${IMAGE_EBPF_PMD_JITTER_BC} -b ./go-ebpf-pmd-jitter/bpf_x86_bpfel.o
+
 
 .PHONY: build-us-images
 build-us-images: build ## Build all example userspace images
@@ -188,6 +195,7 @@ build-us-images: build ## Build all example userspace images
 	docker buildx build -t ${IMAGE_URP_US} --platform ${PLATFORM} --load -f ./go-uretprobe-counter/container-deployment/Containerfile.go-uretprobe-counter ../
 	docker buildx build -t ${IMAGE_GT_US}  --platform ${PLATFORM} --load -f ./go-target/container-deployment/Containerfile.go-target ../
 	docker buildx build -t ${IMAGE_APP_US} --platform ${PLATFORM} --load -f ./go-app-counter/container-deployment/Containerfile.go-app-counter ../
+	docker buildx build -t ${IMAGE_EBPF_PMD_JITTER_US} --platform ${PLATFORM} --load -f ./go-ebpf-pmd-jitter/container-deployment/Containerfile.go-ebpf-pmd-jitter ../
 
 .PHONY: build-us-tc
 build-us-tc: build ## Build TC example userspace image
@@ -221,6 +229,10 @@ build-us-target: build ## Build target example userspace image
 build-us-app: build ## Build application example userspace image
 	docker buildx build -t ${IMAGE_APP_US} --platform ${PLATFORM} --load  -f ./go-app-counter/container-deployment/Containerfile.go-app-counter ../
 
+.PHONY: build-us-ebpf-pmd-jitter
+build-us-ebpf-pmd-jitter: build ## Build go-ebpf-pmd-jitter userspace image
+	docker buildx build -t ${IMAGE_EBPF_PMD_JITTER_US} --platform ${PLATFORM} --load -f ./go-ebpf-pmd-jitter/container-deployment/Containerfile.go-ebpf-pmd-jitter ../
+
 
 .PHONY: push-us-images
 push-us-images: ## Push all example userspace images
@@ -233,10 +245,11 @@ push-us-images: ## Push all example userspace images
 	docker push ${IMAGE_URP_US}
 	docker push ${IMAGE_APP_US}
 	docker push ${IMAGE_GT_US}
+	docker push ${IMAGE_EBPF_PMD_JITTER_US}
 
 .PHONY: load-us-images-kind
 load-us-images-kind: build-us-images ## Build and load all example userspace images into kind
-	kind load docker-image ${IMAGE_TC_US} ${IMAGE_TCX_US} ${IMAGE_TP_US} ${IMAGE_XDP_US} ${IMAGE_KP_US} ${IMAGE_UP_US} ${IMAGE_GT_US} ${IMAGE_APP_US} --name ${KIND_CLUSTER_NAME}
+	kind load docker-image ${IMAGE_TC_US} ${IMAGE_TCX_US} ${IMAGE_TP_US} ${IMAGE_XDP_US} ${IMAGE_KP_US} ${IMAGE_UP_US} ${IMAGE_GT_US} ${IMAGE_APP_US} ${IMAGE_EBPF_PMD_JITTER_US} --name ${KIND_CLUSTER_NAME}
 
 ##@ Build and Deployment Variables (not commands)
 TAG: ## ONLY deploy commands. Used to set all images to a fixed tag. TAG takes precedence over TAG_BC or TAG_US. Example: make deploy TAG=v0.2.0
@@ -261,6 +274,8 @@ IMAGE_URP_US: ## URetprobe Userspace image. Example: make deploy-uretprobe IMAGE
 IMAGE_APP_BC: ## Application Userspace image. Example: make deploy-app IMAGE_URP_BC=quay.io/user1/go-app-counter-bytecode:test
 IMAGE_APP_US: ## Application Userspace image. Example: make deploy-app IMAGE_URP_US=quay.io/user1/go-app-counter-userspace:test
 IMAGE_GT_US: ## Uprobe Userspace target. Example: make deploy-target IMAGE_GT_US=quay.io/user1/go-target-userspace:test
+IMAGE_EBPF_PMD_JITTER_BC: ## go-ebpf-pmd-jitter Bytecode image. Example: make deploy-ebpf-pmd-jitter IMAGE_EBPF_PMD_JITTER_BC=quay.io/user1/go-ebpf-pmd-jitter-bytecode:test
+IMAGE_EBPF_PMD_JITTER_US: ## go-ebpf-pmd-jitter Userspace image. Example: make deploy-ebpf-pmd-jitter IMAGE_EBPF_PMD_JITTER_US=quay.io/user1/go-ebpf-pmd-jitter-userspace:test
 KIND_CLUSTER_NAME: ## Name of the deployed cluster to load example images to, defaults to `bpfman-deployment`
 ignore-not-found: ## For any undeploy command, set to true to ignore resource not found errors during deletion. Example: make undeploy ignore-not-found=true
 
@@ -286,6 +301,8 @@ IMAGE_URP_US ?= quay.io/$(USER_US)/go-uretprobe-counter:$(TAG_US)
 IMAGE_APP_BC ?= quay.io/$(USER_BC)/go-app-counter:$(TAG_BC)
 IMAGE_APP_US ?= quay.io/$(USER_US)/go-app-counter:$(TAG_US)
 IMAGE_GT_US ?= quay.io/$(USER_US)/go-target:$(TAG_US)
+IMAGE_EBPF_PMD_JITTER_BC ?= quay.io/$(USER_BC)/go-ebpf-pmd-jitter:$(TAG_BC)
+IMAGE_EBPF_PMD_JITTER_US ?= quay.io/$(USER_US)/go-ebpf-pmd-jitter:$(TAG_US)
 KIND_CLUSTER_NAME ?= bpfman-deployment
 
 
@@ -456,6 +473,20 @@ undeploy-app: IMAGE_BC=$(IMAGE_APP_BC)
 undeploy-app: IMAGE_US=$(IMAGE_APP_US)
 undeploy-app: undeploy-prog ## Undeploy go-app-counter from the cluster specified in ~/.kube/config.
 
+.PHONY: deploy-ebpf-pmd-jitter
+deploy-ebpf-pmd-jitter: PROG_NAME=go-ebpf-pmd-jitter
+deploy-ebpf-pmd-jitter: CONFIG_DIR=default/$(PROG_NAME)
+deploy-ebpf-pmd-jitter: IMAGE_BC=$(IMAGE_EBPF_PMD_JITTER_BC)
+deploy-ebpf-pmd-jitter: IMAGE_US=$(IMAGE_EBPF_PMD_JITTER_US)
+deploy-ebpf-pmd-jitter: deploy-prog ## Deploy go-ebpf-pmd-jitter to the cluster specified in ~/.kube/config.
+
+.PHONY: undeploy-ebpf-pmd-jitter
+undeploy-ebpf-pmd-jitter: PROG_NAME=go-ebpf-pmd-jitter
+undeploy-ebpf-pmd-jitter: CONFIG_DIR=default/$(PROG_NAME)
+undeploy-ebpf-pmd-jitter: IMAGE_BC=$(IMAGE_EBPF_PMD_JITTER_BC)
+undeploy-ebpf-pmd-jitter: IMAGE_US=$(IMAGE_EBPF_PMD_JITTER_US)
+undeploy-ebpf-pmd-jitter: undeploy-prog ## Undeploy go-ebpf-pmd-jitter from the cluster specified in ~/.kube/config.
+
 .PHONY: deploy-tc-selinux
 deploy-tc-selinux: PROG_NAME=go-tc-counter
 deploy-tc-selinux: CONFIG_DIR=selinux/$(PROG_NAME)
@@ -596,7 +627,7 @@ deploy-target: ## Deploy go-target to the cluster specified in ~/.kube/config.
 undeploy-target: ## Undeploy go-target from the cluster specified in ~/.kube/config.
 	kubectl delete -f config/base/go-target/deployment.yaml
 
-DEPLOY_TARGETS = deploy-tc deploy-tcx deploy-tracepoint deploy-xdp deploy-xdp-ms deploy-kprobe deploy-target deploy-uprobe deploy-uretprobe deploy-app
+DEPLOY_TARGETS = deploy-tc deploy-tcx deploy-tracepoint deploy-xdp deploy-xdp-ms deploy-kprobe deploy-target deploy-uprobe deploy-uretprobe deploy-app deploy-ebpf-pmd-jitter
 
 .PHONY: deploy
 deploy: ## Deploy all examples to the cluster specified in ~/.kube/config.
@@ -607,7 +638,7 @@ endif
 		$(MAKE) $$target $(TAG_COMMAND) || true; \
 	done
 
-UNDEPLOY_TARGETS = undeploy-tc undeploy-tcx undeploy-tracepoint undeploy-xdp-ms undeploy-xdp undeploy-kprobe undeploy-uprobe undeploy-uretprobe undeploy-target undeploy-app
+UNDEPLOY_TARGETS = undeploy-tc undeploy-tcx undeploy-tracepoint undeploy-xdp-ms undeploy-xdp undeploy-kprobe undeploy-uprobe undeploy-uretprobe undeploy-target undeploy-app undeploy-ebpf-pmd-jitter
 
 .PHONY: undeploy
 undeploy: ## Undeploy all examples to the cluster specified in ~/.kube/config.

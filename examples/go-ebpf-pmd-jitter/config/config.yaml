@@ -1,0 +1,14 @@
+# Configuration for go-ebpf-pmd-jitter.
+# This file can be mounted from a Kubernetes ConfigMap (see configmap.yaml).
+# When no config file is provided, Prometheus export is disabled and console logging is enabled.
+
+prometheus:
+  enabled: true
+  listen_address: ":9090"
+  metrics_path: "/metrics"
+  # Push to same OTLP endpoint as bpf-metrics-exporter (optional)
+  # otlp_grpc_endpoint: "http://localhost:4317"
+
+logging:
+  interval_seconds: 3
+  enable_console: true

@@ -1,0 +1,23 @@
+ARG BUILDPLATFORM=linux/amd64
+
+FROM --platform=$BUILDPLATFORM golang:1.22 AS go-ebpf-pmd-jitter-build
+
+ARG BUILDPLATFORM
+ARG TARGETARCH
+ARG TARGETOS
+ARG TARGETPLATFORM
+
+RUN echo "TARGETOS=${TARGETOS}  TARGETARCH=${TARGETARCH}  BUILDPLATFORM=${BUILDPLATFORM}  TARGETPLATFORM=${TARGETPLATFORM}"
+
+WORKDIR /usr/src/bpfman/
+COPY ./ /usr/src/bpfman/
+
+WORKDIR /usr/src/bpfman/examples/go-ebpf-pmd-jitter
+
+RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -o go-ebpf-pmd-jitter .
+
+FROM registry.fedoraproject.org/fedora-minimal:latest
+
+COPY --from=go-ebpf-pmd-jitter-build /usr/src/bpfman/examples/go-ebpf-pmd-jitter/go-ebpf-pmd-jitter .
+
+ENTRYPOINT ["./go-ebpf-pmd-jitter", "--crd"]

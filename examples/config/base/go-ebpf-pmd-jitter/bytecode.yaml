@@ -1,0 +1,28 @@
+---
+apiVersion: bpfman.io/v1alpha1
+kind: ClusterBpfApplication
+metadata:
+  labels:
+    app.kubernetes.io/name: ebpf-pmd-jitter
+  name: go-ebpf-pmd-jitter-example
+spec:
+  nodeSelector: {}
+  byteCode:
+    image:
+      url: quay.io/bpfman-bytecode/go-ebpf-pmd-jitter:latest
+  programs:
+    - name: xdp_record_ts
+      type: XDP
+      xdp:
+        links:
+          - interfaceSelector:
+              primaryNodeInterface: true
+            priority: 55
+    - name: tc_latency_stats
+      type: TC
+      tc:
+        links:
+          - interfaceSelector:
+              primaryNodeInterface: true
+            priority: 55
+            direction: Ingress
