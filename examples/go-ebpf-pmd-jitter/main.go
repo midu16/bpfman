@@ -31,11 +31,11 @@ type LatencyStats struct {
 }
 
 const (
-	DefaultByteCodeFile  = "bpf_x86_bpfel.o"
+	DefaultByteCodeFile = "bpf_x86_bpfel.o"
 	BpfProgramMapIndex  = "latency_stats_map"
 	MapsMountPoint      = "/run/ebpf-pmd-jitter/maps"
 	XDPProgramSection   = "xdp_record_ts"
-	TCProgramSection  = "tc_latency_stats"
+	TCProgramSection    = "tc_latency_stats"
 )
 
 // Histogram bucket labels (ns): 0-1µs, 1-10µs, 10-100µs, 100µs-1ms, 1-10ms, 10-100ms, 100ms-1s, >1s
@@ -163,9 +163,9 @@ func main() {
 				Attach: &gobpfman.AttachInfo{
 					Info: &gobpfman.AttachInfo_XdpAttachInfo{
 						XdpAttachInfo: &gobpfman.XDPAttachInfo{
-							Priority:   int32(paramData.Priority),
-							Iface:      paramData.Iface,
-							ProceedOn:  []int32{2, 31}, // Pass, DispatcherReturn
+							Priority:  int32(paramData.Priority),
+							Iface:     paramData.Iface,
+							ProceedOn: []int32{2, 31}, // Pass, DispatcherReturn
 						},
 					},
 				},
@@ -181,10 +181,10 @@ func main() {
 				Attach: &gobpfman.AttachInfo{
 					Info: &gobpfman.AttachInfo_TcAttachInfo{
 						TcAttachInfo: &gobpfman.TCAttachInfo{
-							Priority:   int32(paramData.Priority),
-							Iface:      paramData.Iface,
-							Direction:  direction.String(),
-							ProceedOn:  []int32{3, 30}, // Pipe, DispatcherReturn
+							Priority:  int32(paramData.Priority),
+							Iface:     paramData.Iface,
+							Direction: direction.String(),
+							ProceedOn: []int32{3, 30}, // Pipe, DispatcherReturn
 						},
 					},
 				},

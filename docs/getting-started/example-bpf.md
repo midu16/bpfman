@@ -5,6 +5,7 @@ Example applications that use the `bpfman-go` bindings can be found in the
 Current examples include:
 
 * [bpfman/examples/go-app-counter/](https://github.com/bpfman/bpfman/tree/main/examples/go-app-counter)
+* [bpfman/examples/go-ebpf-pmd-jitter/](https://github.com/bpfman/bpfman/tree/main/examples/go-ebpf-pmd-jitter) — kernel stack packet latency (XDP→TC) with min/max/avg, jitter, and histogram; **only example** with config-file (ConfigMap) and optional Prometheus export
 * [bpfman/examples/go-kprobe-counter/](https://github.com/bpfman/bpfman/tree/main/examples/go-kprobe-counter)
 * [bpfman/examples/go-target/](https://github.com/bpfman/bpfman/tree/main/examples/go-target)
 * [bpfman/examples/go-tc-counter/](https://github.com/bpfman/bpfman/tree/main/examples/go-tc-counter)
@@ -25,8 +26,9 @@ and manage an eBPF program using bpfman. Each of the examples contains an eBPF P
 [tracepoint_counter.c](https://github.com/bpfman/bpfman/tree/main/examples/go-tracepoint-counter/bpf/tracepoint_counter.c),
 [uprobe_counter.c](https://github.com/bpfman/bpfman/tree/main/examples/go-uprobe-counter/bpf/uprobe_counter.c),
 [uretprobe_counter.c](https://github.com/bpfman/bpfman/tree/main/examples/go-uretprobe-counter/bpf/uretprobe_counter.c),
+[xdp_counter.c](https://github.com/bpfman/bpfman/tree/main/examples/go-xdp-counter/bpf/xdp_counter.c),
 and
-[xdp_counter.c](https://github.com/bpfman/bpfman/tree/main/examples/go-xdp-counter/bpf/xdp_counter.c))
+[latency.c](https://github.com/bpfman/bpfman/tree/main/examples/go-ebpf-pmd-jitter/bpf/latency.c))
 that is compiled into eBPF bytecode for each supported architecture (bpf_arm64_bpfel.o, bpf_powerpc_bpfel.o,
 bpf_s390_bpfeb.o and bpf_x86_bpfel.o).
 Each time the eBPF program is called, it increments the packet and byte counts in a map that is accessible
@@ -252,6 +254,13 @@ or (**NOTE:** TC programs also require a direction, ingress or egress)
 ```console
 cd bpfman/examples/go-tc-counter/
 sudo ./go-tc-counter -direction ingress -iface <INTERNET INTERFACE NAME>
+```
+
+or (XDP→TC latency with min/max/avg, jitter, histogram; requires both XDP and TC on the same interface):
+
+```console
+cd bpfman/examples/go-ebpf-pmd-jitter/
+sudo ./go-ebpf-pmd-jitter -direction ingress -iface <INTERNET INTERFACE NAME>
 ```
 
 or

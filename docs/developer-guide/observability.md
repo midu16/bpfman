@@ -10,6 +10,8 @@ subsystem to OpenTelmetry.
     The metrics can be enriched with other metrics from the system as use cases are identified.
     For example, a possible improvement could be to correlate process IDs -> containers -> k8s pods.
 
+**Exporting go-ebpf-pmd-jitter metrics through the same pipeline:** The [go-ebpf-pmd-jitter](../../examples/go-ebpf-pmd-jitter/README.md) example (XDP→TC latency, jitter, histogram) can push its metrics via OTLP to the same endpoint as `bpf-metrics-exporter`. Set `prometheus.otlp_grpc_endpoint` in its config (e.g. `http://localhost:4317`). Both exporters then send to the same OTEL Collector; the Collector forwards all metrics to the same Prometheus/Mimir backend so kernel BPF metadata and application-level latency metrics appear together.
+
 ### Metrics
 
 The following metrics are currently exported, this list will continue to expand:
